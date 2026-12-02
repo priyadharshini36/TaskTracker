@@ -1,5 +1,5 @@
 import {
-  pgTable, pgEnum, pgSequence, serial, integer, text, boolean, timestamp, date, index, jsonb,
+  pgTable, pgEnum, pgSequence, serial, integer, text, boolean, timestamp, date, index, uniqueIndex, jsonb,
 } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum("role", ["ADMIN", "MANAGER", "MEMBER", "VIEWER"]);
@@ -96,9 +96,14 @@ export const notifications = pgTable(
     taskId: integer("task_id").references(() => tasks.id, { onDelete: "cascade" }),
     message: text("message").notNull(),
     read: boolean("read").notNull().default(false),
+    /** Set for generated reminders so reruns never duplicate them. */
+    dedupeKey: text("dedupe_key"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("notifications_user_idx").on(t.userId, t.read)],
+  (t) => [
+    index("notifications_user_idx").on(t.userId, t.read),
+    uniqueIndex("notifications_dedupe_key_idx").on(t.dedupeKey),
+  ],
 );
 
 export const auditLog = pgTable("audit_log", {

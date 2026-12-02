@@ -10,6 +10,7 @@ import { can, ROLE_LABEL, type Role } from "@/lib/domain";
 import { logoutAction } from "@/lib/auth-actions";
 import { Avatar } from "./ui";
 import { ToastProvider } from "./toast";
+import { NotificationBell } from "./notifications/notification-bell";
 
 export interface ShellUser { name: string; email: string; role: Role }
 
@@ -73,9 +74,13 @@ export function AppShell({
             <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" className="rounded-md p-1.5 hover:bg-surface-2">
               <Menu className="size-5" />
             </button>
-            <span className="font-semibold">Task Tracker</span>
+            <span className="flex-1 font-semibold">Task Tracker</span>
+            <NotificationBell unread={unread} />
           </header>
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+          <div className="hidden h-14 items-center justify-end border-b border-border bg-surface px-8 lg:flex">
+            <NotificationBell unread={unread} />
+          </div>
+          <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
         </div>
 
         {open ? (

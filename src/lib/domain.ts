@@ -74,18 +74,19 @@ export type Permission =
   | "task:edit-own"
   | "task:comment"
   | "reports:view"
+  | "reports:own"
   | "tasks:view";
 
 const GRANTS: Record<Role, readonly Permission[]> = {
   ADMIN: [
     "users:manage", "task:create", "task:assign", "task:delete", "task:edit-any",
-    "task:edit-own", "task:comment", "reports:view", "tasks:view",
+    "task:edit-own", "task:comment", "reports:view", "reports:own", "tasks:view",
   ],
   MANAGER: [
     "task:create", "task:assign", "task:delete", "task:edit-any", "task:edit-own",
-    "task:comment", "reports:view", "tasks:view",
+    "task:comment", "reports:view", "reports:own", "tasks:view",
   ],
-  MEMBER: ["task:create", "task:edit-own", "task:comment", "tasks:view"],
+  MEMBER: ["task:create", "task:edit-own", "task:comment", "reports:own", "tasks:view"],
   VIEWER: ["tasks:view"],
 };
 

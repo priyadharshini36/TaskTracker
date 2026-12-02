@@ -6,3 +6,6 @@ storage
 npmi.log
 *.tsbuildinfo
 next-env.d.ts
+uploads
+.env*.local
+!.env.example

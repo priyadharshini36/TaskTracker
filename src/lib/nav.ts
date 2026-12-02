@@ -18,5 +18,5 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/team", label: "Team", icon: Users },
   { href: "/notifications", label: "Notifications", icon: Bell },
-  { href: "/reports", label: "Reports", icon: BarChart3, requires: "reports:view" },
+  { href: "/reports", label: "Reports", icon: BarChart3, requires: "reports:own" },
 ];

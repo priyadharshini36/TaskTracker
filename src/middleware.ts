@@ -6,8 +6,12 @@ export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
 
+  // Cron endpoints authenticate themselves with CRON_SECRET (no session cookie).
+  if (pathname.startsWith("/api/cron/")) return NextResponse.next();
+
   if (pathname === "/login") {
-    if (session) return NextResponse.redirect(new URL("/", req.url));
+    // Signed-in redirect happens in the login page after a live DB check; redirecting
+    // here would loop for a valid token whose user was deactivated or deleted.
     return NextResponse.next();
   }
   if (!session) {

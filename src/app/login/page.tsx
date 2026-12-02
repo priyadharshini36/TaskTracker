@@ -1,9 +1,12 @@
 import { CheckSquare } from "lucide-react";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
 import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Sign in" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  if (await getCurrentUser()) redirect("/");
   const { next } = await searchParams;
   return (
     <main className="flex min-h-screen items-center justify-center px-4">

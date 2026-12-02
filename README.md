@@ -33,3 +33,26 @@ Demo logins (password = `SEED_DEFAULT_PASSWORD`, default in `.env.example`):
 
 ADMIN: everything incl. users. MANAGER: create/assign/reassign/delete, all reports. MEMBER: own tasks, create for self. VIEWER: read-only.
 Always enforce with `requirePermission()` / `canModifyTask()` server-side.
+
+## Run, test, deploy
+
+```bash
+npm run dev          # http://localhost:3000
+npm run typecheck && npm run lint && npm test
+npm run build && npm start
+npm run smoke        # HTTP smoke test (pages, 404, xlsx/pdf export, auth gates) against a running, seeded server
+npm run reminders    # due/overdue reminder run (or call /api/cron/reminders with CRON_SECRET)
+```
+
+### Seed credentials (development only)
+
+`npm run db:seed` creates `admin@example.com`, `manager@example.com`, `priya@example.com` (member) and `viewer@example.com`, all with the
+password in `SEED_DEFAULT_PASSWORD` (falls back to `ChangeMe#2026` when unset). Never seed production, and change or remove these accounts
+before any real deployment; set a strong `AUTH_SECRET` and `CRON_SECRET`.
+
+### Security notes
+
+- Every server action calls `requirePermission`/`requireUser` and re-checks task ownership via `canModifyTask`; API routes check the session and role. Input is validated with zod.
+- Server actions are POST-only with Next's built-in Origin check (CSRF); the session cookie is HttpOnly/SameSite. Responses carry nosniff, frame-deny and referrer headers.
+- Attachments download only through an authenticated route with sandboxed CSP.
+- Error boundaries (`error.tsx`), `not-found.tsx` and `loading.tsx` cover app routes.

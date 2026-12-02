@@ -1,10 +1,10 @@
-import { AlertTriangle, CalendarClock, CheckCircle2, ListChecks, Loader } from "lucide-react";
-import { and, eq, notInArray, sql } from "drizzle-orm";
-import { db } from "@/db";
-import { tasks } from "@/db/schema";
+import { AlertTriangle, CalendarClock, CheckCircle2, Clock, ListChecks, Loader, UserCheck } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { CLOSED_STATUSES, todayISO } from "@/lib/domain";
-import { PageHeader, StatCard } from "@/components/ui";
+import { todayISO } from "@/lib/domain";
+import { getCompletionTrends, getDashboardCounts, getMemberPerformance, getStatusDistribution } from "@/lib/analytics";
+import { PageHeader } from "@/components/ui";
+import { StatLink } from "@/components/dashboard/stat-link";
+import { MemberChart, StatusChart, TrendChart } from "@/components/dashboard/charts";
 
 export const metadata = { title: "Dashboard" };
 
@@ -12,34 +12,28 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const user = await requireUser();
   const { denied } = await searchParams;
   const today = todayISO();
-  const open = notInArray(tasks.status, [...CLOSED_STATUSES]);
-
-  const [row] = await db
-    .select({
-      total: sql<number>`count(*)::int`,
-      inProgress: sql<number>`count(*) filter (where ${tasks.status} = 'IN_PROGRESS')::int`,
-      completed: sql<number>`count(*) filter (where ${tasks.status} = 'COMPLETED')::int`,
-      overdue: sql<number>`count(*) filter (where ${tasks.dueDate} < ${today} and ${open})::int`,
-      dueToday: sql<number>`count(*) filter (where ${tasks.dueDate} = ${today} and ${open})::int`,
-    })
-    .from(tasks);
-
-  const [mine] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(tasks)
-    .where(and(eq(tasks.assignedTo, user.id), open));
+  const [c, statuses, trends, members] = await Promise.all([
+    getDashboardCounts(user.id, today), getStatusDistribution(), getCompletionTrends(today), getMemberPerformance(today),
+  ]);
 
   return (
     <>
       <PageHeader title={`Welcome back, ${user.name.split(" ")[0]}`} description="Here is where your team's work stands today." />
       {denied ? <p role="alert" className="mb-4 rounded-lg border border-danger/30 bg-danger/10 px-4 py-2 text-sm text-danger">You do not have access to that page.</p> : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total tasks" value={row?.total ?? 0} icon={ListChecks} hint={`${mine?.n ?? 0} open and assigned to you`} />
-        <StatCard label="In progress" value={row?.inProgress ?? 0} icon={Loader} tone="info" />
-        <StatCard label="Completed" value={row?.completed ?? 0} icon={CheckCircle2} tone="success" />
-        <StatCard label="Overdue" value={row?.overdue ?? 0} icon={AlertTriangle} tone="danger" hint={`${row?.dueToday ?? 0} due today`} />
+        <StatLink href="/tasks" label="Total tasks" value={c.total} icon={ListChecks} />
+        <StatLink href="/tasks?status=NOT_STARTED" label="Pending" value={c.pending} icon={Clock} hint="Not started" />
+        <StatLink href="/tasks?status=IN_PROGRESS" label="In progress" value={c.inProgress} icon={Loader} tone="info" />
+        <StatLink href="/tasks?status=COMPLETED" label="Completed" value={c.completed} icon={CheckCircle2} tone="success" />
+        <StatLink href="/tasks?overdue=1" label="Overdue" value={c.overdue} icon={AlertTriangle} tone={c.overdue ? "danger" : "neutral"} />
+        <StatLink href="/tasks?today=1" label="Due today" value={c.dueToday} icon={CalendarClock} tone="warning" />
+        <StatLink href="/tasks?mine=1" label="Assigned to me" value={c.assignedToMe} icon={UserCheck} tone="accent" hint="All statuses" />
       </div>
-      <p className="mt-6 flex items-center gap-2 text-sm text-muted"><CalendarClock className="size-4" /> {today}</p>
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <StatusChart data={statuses} />
+        <TrendChart week={trends.week} month={trends.month} />
+      </div>
+      <div className="mt-4"><MemberChart data={members} /></div>
     </>
   );
 }

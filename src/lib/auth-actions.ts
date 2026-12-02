@@ -23,7 +23,7 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   }
   const next = parsed.data.next;
   // Only allow same-site relative redirects.
-  redirect(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
+  redirect(next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/");
 }
 
 export async function logoutAction(): Promise<void> {
